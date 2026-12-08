@@ -1,0 +1,64 @@
+table dim_order_flags
+	lineageTag: 518bbb91-89cd-4d16-9882-3e7c29299225
+
+	column flag_key
+		dataType: int64
+		formatString: 0
+		lineageTag: d5527b38-f726-4add-82d2-3011748c6ab4
+		summarizeBy: none
+		sourceColumn: flag_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column status
+		dataType: string
+		lineageTag: 6485b7d4-cb7d-40ae-b26f-59d0fed15fac
+		summarizeBy: none
+		sourceColumn: status
+
+		annotation SummarizationSetBy = Automatic
+
+	column priority
+		dataType: string
+		lineageTag: 4a39dfb0-6ab9-403b-9c73-8676b6fd8100
+		summarizeBy: none
+		sourceColumn: priority
+
+		annotation SummarizationSetBy = Automatic
+
+	column channel_name
+		dataType: string
+		lineageTag: ff1d63ee-898b-4107-9de4-3f985b0e51e4
+		summarizeBy: none
+		sourceColumn: channel_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column channel_code
+		dataType: int64
+		formatString: 0
+		lineageTag: 5e5e8835-cb57-4b2e-99ba-c459fd7d8859
+		summarizeBy: none
+		sourceColumn: channel_code
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_order_flags = m
+		mode: import
+		queryGroup: 02_Dimensions
+		source =
+				let
+				  Source = orders,
+				  #"Removed other columns" = Table.SelectColumns(Source, {"OrderChannel", "Status", "Priority"}),
+				  #"Removed duplicates" = Table.Distinct(#"Removed other columns"),
+				  #"Added index" = Table.AddIndexColumn(#"Removed duplicates", "Index", 1, 1, Int64.Type),
+				  #"Renamed columns" = Table.RenameColumns(#"Added index", {{"Index", "flag_key"}}),
+				  #"Reordered columns" = Table.ReorderColumns(#"Renamed columns", {"flag_key", "OrderChannel", "Status", "Priority"}),
+				  #"Merged queries" = Table.NestedJoin(#"Reordered columns", {"OrderChannel"}, channels, {"channel_code"}, "channels", JoinKind.LeftOuter),
+				  #"Expanded channels" = Table.ExpandTableColumn(#"Merged queries", "channels", {"channel_name"}, {"channel_name"}),
+				  #"Renamed columns 1" = Table.RenameColumns(#"Expanded channels", {{"Status", "status"}, {"Priority", "priority"}, {"OrderChannel", "channel_code"}})
+				in
+				  #"Renamed columns 1"
+
+	annotation PBI_ResultType = Exception
+

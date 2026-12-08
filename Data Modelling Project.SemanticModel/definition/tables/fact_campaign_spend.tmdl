@@ -1,0 +1,76 @@
+table fact_campaign_spend
+	lineageTag: f2d6263e-ac83-4f14-a2d7-b9fb7fcd5468
+
+	column campaign_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 311416f7-38db-47e2-803e-6a4ed87fed4b
+		summarizeBy: none
+		sourceColumn: campaign_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column date
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: c110304d-4cbd-47a0-b015-220b35cdd14c
+		summarizeBy: none
+		sourceColumn: date
+
+		variation Variation
+			isDefault
+			relationship: 3810b1fd-afe0-4965-92f7-9b4362742d13
+			defaultHierarchy: LocalDateTable_94bb56f5-4f3b-4781-97c1-dc4a2bb4c403.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+		annotation PBI_FormatHint = {"isDateTimeCustom":true}
+
+	column impressions
+		dataType: int64
+		formatString: 0
+		lineageTag: eab620e2-7782-401e-9e39-da350be67d77
+		summarizeBy: sum
+		sourceColumn: impressions
+
+		annotation SummarizationSetBy = Automatic
+
+	column clicks
+		dataType: int64
+		formatString: 0
+		lineageTag: 199a352a-8a02-4a67-82d3-a97bdeef99ed
+		summarizeBy: sum
+		sourceColumn: clicks
+
+		annotation SummarizationSetBy = Automatic
+
+	column spend
+		dataType: double
+		lineageTag: 33e9dee1-ebcb-4c20-9bce-a91abbbb5040
+		summarizeBy: sum
+		sourceColumn: spend
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition fact_campaign_spend = m
+		mode: import
+		queryGroup: 03_Facts
+		source =
+				let
+				  Source = CAMPAIGN_LOG,
+				  #"Promoted headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				  #"Changed column type" = Table.TransformColumnTypes(#"Promoted headers", {{"CampaignName", type text}, {"Channel", type text}, {"StartDate", type date}, {"EndDate", type date}, {"Budget", Int64.Type}, {"Date", type date}, {"Impressions", Int64.Type}, {"Clicks", Int64.Type}, {"Spend", type number}}),
+				  #"Merged queries" = Table.NestedJoin(#"Changed column type", {"CampaignName", "Channel", "StartDate", "EndDate", "Budget"}, dim_campaign, {"campaign_name", "campaign_channel", "start_date", "end_date", "budget"}, "dim_campaign", JoinKind.LeftOuter),
+				  #"Reordered columns" = Table.ReorderColumns(#"Merged queries", {"dim_campaign", "CampaignName", "Channel", "StartDate", "EndDate", "Budget", "Date", "Impressions", "Clicks", "Spend"}),
+				  #"Expanded dim_campaign" = Table.ExpandTableColumn(#"Reordered columns", "dim_campaign", {"campaign_key"}, {"campaign_key"}),
+				  #"Removed columns" = Table.RemoveColumns(#"Expanded dim_campaign", {"CampaignName", "Channel", "StartDate", "EndDate", "Budget"}),
+				  #"Renamed columns" = Table.RenameColumns(#"Removed columns", {{"Date", "date"}, {"Impressions", "impressions"}, {"Clicks", "clicks"}, {"Spend", "spend"}})
+				in
+				  #"Renamed columns"
+
+	annotation PBI_ResultType = Table
+

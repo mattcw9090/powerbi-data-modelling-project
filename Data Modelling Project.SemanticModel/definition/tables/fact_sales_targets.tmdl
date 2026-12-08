@@ -1,0 +1,45 @@
+table fact_sales_targets
+	lineageTag: e3150a0a-577b-4cc8-b0e4-d671cc64acbf
+
+	column period
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: 2e1b9d88-f2c6-4318-b22e-f7b0d0f9264b
+		summarizeBy: none
+		sourceColumn: period
+
+		variation Variation
+			isDefault
+			relationship: 0e0df74b-995a-46ac-b85d-160f67f347d8
+			defaultHierarchy: LocalDateTable_eda45a44-c5cf-4b1b-94a3-fd2615561084.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+		annotation PBI_FormatHint = {"isDateTimeCustom":true}
+
+	column target_revenue
+		dataType: int64
+		formatString: 0
+		lineageTag: 5d1349a5-2b20-4e29-b3e2-e5c11c8008ba
+		summarizeBy: sum
+		sourceColumn: target_revenue
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fact_sales_targets = m
+		mode: import
+		queryGroup: 03_Facts
+		source =
+				let
+				  Source = Excel.Workbook(File.Contents("C:\Mac\Home\Documents\raw_tables.xlsx"), null, true),
+				  #"Navigation 1" = Source{[Item = "sales_targets", Kind = "Sheet"]}[Data],
+				  #"Promoted headers" = Table.PromoteHeaders(#"Navigation 1", [PromoteAllScalars = true]),
+				  #"Changed column type" = Table.TransformColumnTypes(#"Promoted headers", {{"Period", type date}, {"TargetRevenue", Int64.Type}}),
+				  #"Renamed columns" = Table.RenameColumns(#"Changed column type", {{"Period", "period"}, {"TargetRevenue", "target_revenue"}})
+				in
+				  #"Renamed columns"
+
+	annotation PBI_ResultType = Table
+

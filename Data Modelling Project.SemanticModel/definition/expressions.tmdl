@@ -1,0 +1,259 @@
+expression CUST_MASTER =
+		let
+		  Source = Excel.Workbook(File.Contents("C:\Mac\Home\Documents\raw_tables.xlsx"), null, true),
+		  #"Navigation 1" = Source{[Item = "CUST_MASTER", Kind = "Sheet"]}[Data],
+		  #"Promoted headers" = Table.PromoteHeaders(#"Navigation 1", [PromoteAllScalars = true]),
+		  #"Changed column type" = Table.TransformColumnTypes(#"Promoted headers", {{"CustomerID", Int64.Type}, {"CustomerName", type text}, {"Segment", type text}, {"AddressID", Int64.Type}, {"AccountManager", type text}, {"PaymentTerms", type text}, {"hash_key", type text}, {"source_id", type text}})
+		in
+		  #"Changed column type"
+	lineageTag: f63a618b-fd0c-4e3f-8d1c-abd64c6ee0d0
+	queryGroup: 01_Stage\Processed
+
+	annotation PBI_ResultType = Table
+
+expression customer_contacts =
+		let
+		  Source = Excel.Workbook(File.Contents("C:\Mac\Home\Documents\raw_tables.xlsx"), null, true),
+		  #"Navigation 1" = Source{[Item = "customer_contacts", Kind = "Sheet"]}[Data],
+		  #"Promoted headers" = Table.PromoteHeaders(#"Navigation 1", [PromoteAllScalars = true]),
+		  #"Changed column type" = Table.TransformColumnTypes(#"Promoted headers", {{"CustomerID", Int64.Type}, {"ContactName", type text}, {"Email", type text}, {"IsPrimary", type logical}}),
+		  #"Filtered rows" = Table.SelectRows(#"Changed column type", each ([IsPrimary] = true))
+		in
+		  #"Filtered rows"
+	lineageTag: dba25fa4-a5b0-4477-9e50-02c267d3af7f
+	queryGroup: 01_Stage\Processed
+
+	annotation PBI_ResultType = Table
+
+expression user_details =
+		let
+		  Source = Excel.Workbook(File.Contents("C:\Mac\Home\Documents\raw_tables.xlsx"), null, true),
+		  #"Navigation 1" = Source{[Item = "user_details", Kind = "Sheet"]}[Data],
+		  #"Promoted headers" = Table.PromoteHeaders(#"Navigation 1", [PromoteAllScalars = true]),
+		  #"Changed column type" = Table.TransformColumnTypes(#"Promoted headers", {{"UserID", Int64.Type}, {"CreditLimit", Int64.Type}, {"Phone", type text}})
+		in
+		  #"Changed column type"
+	lineageTag: 7634f995-8424-4d94-83c9-ca016813a63b
+	queryGroup: 01_Stage\Processed
+
+	annotation PBI_ResultType = Table
+
+expression regions =
+		let
+		  Source = Excel.Workbook(File.Contents("C:\Mac\Home\Documents\raw_tables.xlsx"), null, true),
+		  #"Navigation 1" = Source{[Item = "regions", Kind = "Sheet"]}[Data],
+		  #"Changed column type" = Table.TransformColumnTypes(#"Navigation 1", {{"Column1", type text}})
+		in
+		  #"Changed column type"
+	lineageTag: 217e6354-e62d-4dc6-b670-25d6d986f68a
+	queryGroup: 01_Stage\Processed
+
+	annotation PBI_ResultType = Table
+
+expression Address =
+		let
+		  Source = Excel.Workbook(File.Contents("C:\Mac\Home\Documents\raw_tables.xlsx"), null, true),
+		  #"Navigation 1" = Source{[Item = "Address", Kind = "Sheet"]}[Data],
+		  #"Promoted headers" = Table.PromoteHeaders(#"Navigation 1", [PromoteAllScalars = true]),
+		  #"Changed column type" = Table.TransformColumnTypes(#"Promoted headers", {{"AddressID", Int64.Type}, {"Street", type text}, {"CityName", type text}}),
+		  #"Merged queries" = Table.NestedJoin(#"Changed column type", {"CityName"}, cities, {"CityName"}, "cities", JoinKind.LeftOuter),
+		  #"Expanded cities" = Table.ExpandTableColumn(#"Merged queries", "cities", {"RegionName"}, {"RegionName"})
+		in
+		  #"Expanded cities"
+	lineageTag: f7b2f6b5-7904-49ed-b4fc-a006bb42f66c
+	queryGroup: 01_Stage\Processed
+
+	annotation PBI_ResultType = Table
+
+expression cities =
+		let
+		  Source = Excel.Workbook(File.Contents("C:\Mac\Home\Documents\raw_tables.xlsx"), null, true),
+		  #"Navigation 1" = Source{[Item = "cities", Kind = "Sheet"]}[Data],
+		  #"Changed column type" = Table.TransformColumnTypes(#"Navigation 1", {{"Column1", type text}, {"Column2", type text}}),
+		  #"Promoted headers" = Table.PromoteHeaders(#"Changed column type", [PromoteAllScalars = true])
+		in
+		  #"Promoted headers"
+	lineageTag: 4fba8dbd-e034-4a64-9f76-1077acd4eb35
+	queryGroup: 01_Stage\Processed
+
+	annotation PBI_ResultType = Table
+
+expression subcategories =
+		let
+		  Source = Excel.Workbook(File.Contents("C:\Mac\Home\Documents\raw_tables.xlsx"), null, true),
+		  #"Navigation 1" = Source{[Item = "subcategories", Kind = "Sheet"]}[Data],
+		  #"Changed column type" = Table.TransformColumnTypes(#"Navigation 1", {{"Column1", type text}}),
+		  #"Promoted headers" = Table.PromoteHeaders(#"Changed column type", [PromoteAllScalars = true]),
+		  #"Split column by delimiter" = Table.SplitColumn(#"Promoted headers", "CategorySubcategory", Splitter.SplitTextByDelimiter("|"), {"CategorySubcategory.1", "CategorySubcategory.2"}),
+		  #"Renamed columns" = Table.RenameColumns(#"Split column by delimiter", {{"CategorySubcategory.1", "Category"}, {"CategorySubcategory.2", "Subcategory"}}),
+		  #"Capitalized each word" = Table.TransformColumns(#"Renamed columns", {{"Subcategory", each Text.Proper(_), type nullable text}})
+		in
+		  #"Capitalized each word"
+	lineageTag: d649d9e7-6468-4d39-90c8-646cad548b6b
+	queryGroup: 01_Stage\Processed
+
+	annotation PBI_ResultType = Exception
+
+expression products =
+		let
+		  Source = Excel.Workbook(File.Contents("C:\Mac\Home\Documents\raw_tables.xlsx"), null, true),
+		  #"Navigation 1" = Source{[Item = "products", Kind = "Sheet"]}[Data],
+		  #"Promoted headers" = Table.PromoteHeaders(#"Navigation 1", [PromoteAllScalars = true]),
+		  #"Changed column type" = Table.TransformColumnTypes(#"Promoted headers", {{"ProductCode", type text}, {"ProductName", type text}, {"Brand", type text}, {"SubcategoryName", type text}, {"UnitPrice", type number}, {"PrimarySupplier", type text}, {"ProductDescription", type text}, {"hash_key", type text}, {"source_id", type text}})
+		in
+		  #"Changed column type"
+	lineageTag: e32bb589-45b0-4153-a6a2-32b4d2237199
+	queryGroup: 01_Stage\Processed
+
+	annotation PBI_ResultType = Exception
+
+expression channels =
+		let
+		  Source = Table.FromRows(Json.Document(Binary.Decompress(Binary.FromText("PcpNCoAgEEDhq4hrF/2doW2RixYiMeiAwjSCeX9KhZbv4xkjXQBmpMslj1L9yXCjtMrIcfh0Y4qMQpeUu05VDywQSeyQC2NuPlc/QyJ8gPq6VFojkhe6mX0B", BinaryEncoding.Base64), Compression.Deflate)), let _t = ((type nullable text) meta [Serialized.Text = true]) in type table [Column1 = _t, Column2 = _t]),
+		  #"Promoted headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+		  #"Changed column type" = Table.TransformColumnTypes(#"Promoted headers", {{"channel_code", Int64.Type}, {"channel_name", type text}})
+		in
+		  #"Changed column type"
+	lineageTag: 568e79d5-a9f2-4334-ab58-18aa78a5a4b6
+	queryGroup: 01_Stage\Processed
+
+	annotation PBI_ResultType = Table
+
+expression ORDERS_2025 =
+		let
+		  Source = Excel.Workbook(File.Contents("C:\Mac\Home\Documents\raw_tables.xlsx"), null, true),
+		  #"Navigation 1" = Source{[Item = "ORDERS_2025", Kind = "Sheet"]}[Data],
+		  #"Promoted headers" = Table.PromoteHeaders(#"Navigation 1", [PromoteAllScalars = true]),
+		  #"Changed column type" = Table.TransformColumnTypes(#"Promoted headers", {{"OrderID", type text}, {"LegacyRef", type text}, {"CustomerName", type text}, {"CustomerCity", type text}, {"RegionName", type text}, {"ShipToCity", type text}, {"BillToCity", type text}, {"OrderDate", type datetime}, {"OrderChannel", Int64.Type}, {"Status", type text}, {"Priority", type text}, {"OrderTotal", type number}, {"OrderNotes", type text}, {"SourceFile", type text}})
+		in
+		  #"Changed column type"
+	lineageTag: b330df9c-78cf-405b-a086-95a4fbdc40ec
+	queryGroup: 01_Stage\Processed
+
+	annotation PBI_ResultType = Table
+
+expression ORDERS_2026 =
+		let
+		  Source = Excel.Workbook(File.Contents("C:\Mac\Home\Documents\raw_tables.xlsx"), null, true),
+		  #"Navigation 1" = Source{[Item = "ORDERS_2026", Kind = "Sheet"]}[Data],
+		  #"Promoted headers" = Table.PromoteHeaders(#"Navigation 1", [PromoteAllScalars = true]),
+		  #"Changed column type" = Table.TransformColumnTypes(#"Promoted headers", {{"OrderID", type text}, {"CustomerName", type text}, {"CustomerCity", type text}, {"RegionName", type text}, {"ShipToCity", type text}, {"BillToCity", type text}, {"OrderDate", type datetime}, {"OrderChannel", Int64.Type}, {"Status", type text}, {"Priority", type text}, {"OrderTotal", type number}, {"OrderNotes", type text}})
+		in
+		  #"Changed column type"
+	lineageTag: 4c19bebe-1cd7-4dbc-b050-2dd5652190d2
+	queryGroup: 01_Stage\Processed
+
+	annotation PBI_ResultType = Table
+
+expression order_line_items =
+		let
+		  Source = Excel.Workbook(File.Contents("C:\Mac\Home\Documents\raw_tables.xlsx"), null, true),
+		  #"Navigation 1" = Source{[Item = "order_line_items", Kind = "Sheet"]}[Data],
+		  #"Promoted headers" = Table.PromoteHeaders(#"Navigation 1", [PromoteAllScalars = true]),
+		  #"Changed column type" = Table.TransformColumnTypes(#"Promoted headers", {{"LineID", type text}, {"OrderID", type text}, {"ProductName", type text}, {"Quantity", Int64.Type}, {"UnitPrice", type number}, {"UnitCost", type number}, {"DiscountPct", type number}, {"LineTotal", type number}})
+		in
+		  #"Changed column type"
+	lineageTag: 05f7485a-d688-49a4-99d7-4da5dc210809
+	queryGroup: 01_Stage\Processed
+
+	annotation PBI_ResultType = Exception
+
+expression orders =
+		let
+		  Source = Table.Combine({ORDERS_2025, ORDERS_2026}),
+		  #"Removed columns" = Table.RemoveColumns(Source, {"LegacyRef", "OrderNotes", "GiftMessage", "SourceFile"})
+		in
+		  #"Removed columns"
+	lineageTag: a91fac22-c9dc-4730-8f6b-d19f98562589
+	queryGroup: 01_Stage\Processed
+
+	annotation PBI_ResultType = Table
+
+expression dim_order =
+		let
+		  Source = Excel.Workbook(File.Contents("C:\Mac\Home\Documents\raw_tables.xlsx"), null, true),
+		  #"Navigation 1" = Source{[Item = "dim_order", Kind = "Sheet"]}[Data],
+		  #"Changed column type" = Table.TransformColumnTypes(#"Navigation 1", {{"Column1", type text}})
+		in
+		  #"Changed column type"
+	lineageTag: eaf57704-d16d-41c4-b5ef-2a8fff81fcf4
+	queryGroup: 01_Stage\Processed
+
+	annotation PBI_ResultType = Table
+
+expression CAMPAIGN_LOG =
+		let
+		  Source = Excel.Workbook(File.Contents("C:\Mac\Home\Documents\raw_tables.xlsx"), null, true),
+		  #"Navigation 1" = Source{[Item = "CAMPAIGN_LOG", Kind = "Sheet"]}[Data]
+		in
+		  #"Navigation 1"
+	lineageTag: 23e054a9-7453-4e99-9281-0c20357a45a0
+	queryGroup: 01_Stage\Processed
+
+	annotation PBI_ResultType = Exception
+
+expression INVOICES =
+		let
+		  Source = Excel.Workbook(File.Contents("C:\Mac\Home\Documents\raw_tables.xlsx"), null, true),
+		  #"Navigation 1" = Source{[Item = "INVOICES", Kind = "Sheet"]}[Data],
+		  #"Promoted headers" = Table.PromoteHeaders(#"Navigation 1", [PromoteAllScalars = true]),
+		  #"Changed column type" = Table.TransformColumnTypes(#"Promoted headers", {{"InvoiceID", type text}, {"OrderID", type text}, {"CustomerName", type text}, {"InvoiceDate", type date}, {"Amount", type number}})
+		in
+		  #"Changed column type"
+	lineageTag: abd4214b-cb67-40af-aec6-20bbba8dc46a
+	queryGroup: 01_Stage\Processed
+
+	annotation PBI_ResultType = Table
+
+expression invoice_lines =
+		let
+		  Source = Excel.Workbook(File.Contents("C:\Mac\Home\Documents\raw_tables.xlsx"), null, true),
+		  #"Navigation 1" = Source{[Item = "invoice_lines", Kind = "Sheet"]}[Data],
+		  #"Promoted headers" = Table.PromoteHeaders(#"Navigation 1", [PromoteAllScalars = true]),
+		  #"Changed column type" = Table.TransformColumnTypes(#"Promoted headers", {{"InvoiceLineID", type text}, {"InvoiceID", type text}, {"ProductName", type text}, {"Amount", type number}})
+		in
+		  #"Changed column type"
+	lineageTag: b8939ad3-c574-4aca-a912-6f13092254ec
+	queryGroup: 01_Stage\Processed
+
+	annotation PBI_ResultType = Table
+
+expression payments =
+		let
+		  Source = Excel.Workbook(File.Contents("C:\Mac\Home\Documents\raw_tables.xlsx"), null, true),
+		  #"Navigation 1" = Source{[Item = "payments", Kind = "Sheet"]}[Data],
+		  #"Promoted headers" = Table.PromoteHeaders(#"Navigation 1", [PromoteAllScalars = true]),
+		  #"Changed column type" = Table.TransformColumnTypes(#"Promoted headers", {{"PaymentID", type text}, {"InvoiceID", type text}, {"CustomerName", type text}, {"PayDate", type date}, {"Amount", type number}})
+		in
+		  #"Changed column type"
+	lineageTag: 530432b9-8b74-46f6-95e9-b752638647ef
+	queryGroup: 01_Stage\Processed
+
+	annotation PBI_ResultType = Table
+
+expression shipments =
+		let
+		  Source = Excel.Workbook(File.Contents("C:\Mac\Home\Documents\raw_tables.xlsx"), null, true),
+		  #"Navigation 1" = Source{[Item = "shipments", Kind = "Sheet"]}[Data],
+		  #"Promoted headers" = Table.PromoteHeaders(#"Navigation 1", [PromoteAllScalars = true]),
+		  #"Changed column type" = Table.TransformColumnTypes(#"Promoted headers", {{"ShipmentID", type text}, {"OrderID", type text}, {"ShipMode", type text}, {"ShipDate", type date}, {"DeliveryDate", type date}})
+		in
+		  #"Changed column type"
+	lineageTag: b71f5e8c-7880-413f-8e03-6923112755c5
+	queryGroup: 01_Stage\Processed
+
+	annotation PBI_ResultType = Table
+
+expression exchange_rates =
+		let
+		  Source = Excel.Workbook(File.Contents("C:\Mac\Home\Documents\raw_tables.xlsx"), null, true),
+		  #"Navigation 1" = Source{[Item = "exchange_rates", Kind = "Sheet"]}[Data],
+		  #"Promoted headers" = Table.PromoteHeaders(#"Navigation 1", [PromoteAllScalars = true]),
+		  #"Changed column type" = Table.TransformColumnTypes(#"Promoted headers", {{"Currency", type text}, {"Rate", type number}, {"Date", type date}})
+		in
+		  #"Changed column type"
+	lineageTag: 0c777418-1725-4ca3-80c6-a4f4017a07bc
+	queryGroup: 01_Stage\Processed
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,9 @@
+# Power BI local settings and cache
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
+
+# macOS
+.DS_Store
+
+# Raw source workbook (not committed)
+raw_tables.xlsx

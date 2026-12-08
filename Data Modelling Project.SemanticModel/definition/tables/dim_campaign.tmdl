@@ -1,0 +1,92 @@
+table dim_campaign
+	lineageTag: 5a8c787b-0a98-48ff-99a4-8d525a390fe4
+
+	column campaign_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 640c2937-0b24-4679-90c9-4a9d89834fc2
+		summarizeBy: none
+		sourceColumn: campaign_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column campaign_name
+		dataType: string
+		lineageTag: a4194b1d-24cb-4dae-8fdd-446e5ad69b11
+		summarizeBy: none
+		sourceColumn: campaign_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column campaign_channel
+		dataType: string
+		lineageTag: a0798144-3420-4f73-b67e-bb92d0f623aa
+		summarizeBy: none
+		sourceColumn: campaign_channel
+
+		annotation SummarizationSetBy = Automatic
+
+	column start_date
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: d2a4b86b-5882-4ab8-9e96-d12f96bca462
+		summarizeBy: none
+		sourceColumn: start_date
+
+		variation Variation
+			isDefault
+			relationship: 919e124d-64f9-4e4f-9fc9-f0689d9afcdc
+			defaultHierarchy: LocalDateTable_6d9b1162-bb82-4e16-a175-633d02d5f97f.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+		annotation PBI_FormatHint = {"isDateTimeCustom":true}
+
+	column end_date
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: b9d6f184-34b4-47e4-80b6-a845f119327d
+		summarizeBy: none
+		sourceColumn: end_date
+
+		variation Variation
+			isDefault
+			relationship: e9dd81ea-ffc2-4a25-9a6a-fe36c918530d
+			defaultHierarchy: LocalDateTable_1b623cc7-883f-45db-ac4d-c26101707ef9.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+		annotation PBI_FormatHint = {"isDateTimeCustom":true}
+
+	column budget
+		dataType: int64
+		formatString: 0
+		lineageTag: 58852f34-28e0-4d19-aee5-6aeb595ff0f2
+		summarizeBy: sum
+		sourceColumn: budget
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_campaign = m
+		mode: import
+		queryGroup: 02_Dimensions
+		source =
+				let
+				  Source = CAMPAIGN_LOG,
+				  #"Promoted headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				  #"Changed column type" = Table.TransformColumnTypes(#"Promoted headers", {{"CampaignName", type text}, {"Channel", type text}, {"StartDate", type date}, {"EndDate", type date}, {"Budget", Int64.Type}, {"Date", type date}, {"Impressions", Int64.Type}, {"Clicks", Int64.Type}, {"Spend", type number}}),
+				  #"Removed columns" = Table.RemoveColumns(#"Changed column type", {"Date", "Impressions", "Clicks", "Spend"}),
+				  #"Removed duplicates" = Table.Distinct(#"Removed columns"),
+				  #"Added index" = Table.AddIndexColumn(#"Removed duplicates", "Index", 1, 1, Int64.Type),
+				  #"Renamed columns" = Table.RenameColumns(#"Added index", {{"Index", "campaign_key"}}),
+				  #"Reordered columns" = Table.ReorderColumns(#"Renamed columns", {"campaign_key", "CampaignName", "Channel", "StartDate", "EndDate", "Budget"}),
+				  #"Renamed columns 1" = Table.RenameColumns(#"Reordered columns", {{"CampaignName", "campaign_name"}, {"Channel", "campaign_channel"}, {"StartDate", "start_date"}, {"EndDate", "end_date"}, {"Budget", "budget"}})
+				in
+				  #"Renamed columns 1"
+
+	annotation PBI_ResultType = Exception
+

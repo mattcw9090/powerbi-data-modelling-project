@@ -1,0 +1,121 @@
+table dim_customer
+	lineageTag: aa0f8e14-5345-4a1e-a20e-7906897fe8ad
+
+	column customer_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 9bbfcf45-8b6a-4ed1-b131-545e46b00c11
+		summarizeBy: none
+		sourceColumn: customer_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column customer_name
+		dataType: string
+		lineageTag: d5b931ae-6609-4069-b3ad-7ecd3b40b0c1
+		summarizeBy: none
+		sourceColumn: customer_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column segment
+		dataType: string
+		lineageTag: 8663a9a3-2c67-4234-9b0d-11a7df86cf61
+		summarizeBy: none
+		sourceColumn: segment
+
+		annotation SummarizationSetBy = Automatic
+
+	column account_manager
+		dataType: string
+		lineageTag: 35802cb2-3c50-4ce4-b530-7a8de275193b
+		summarizeBy: none
+		sourceColumn: account_manager
+
+		annotation SummarizationSetBy = Automatic
+
+	column payment_terms
+		dataType: string
+		lineageTag: 8b63017d-3751-487a-aadc-984ce59b6ace
+		summarizeBy: none
+		sourceColumn: payment_terms
+
+		annotation SummarizationSetBy = Automatic
+
+	column contact_name
+		dataType: string
+		lineageTag: 99d90ed2-c3a8-48df-b1b2-beb6dd9daecf
+		summarizeBy: none
+		sourceColumn: contact_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column email
+		dataType: string
+		lineageTag: 35e76ab4-517d-4055-9f7a-011669627aee
+		summarizeBy: none
+		sourceColumn: email
+
+		annotation SummarizationSetBy = Automatic
+
+	column credit_limit
+		dataType: int64
+		formatString: 0
+		lineageTag: d9ecc2bd-25ae-44d3-aefd-898fa2bf3a50
+		summarizeBy: sum
+		sourceColumn: credit_limit
+
+		annotation SummarizationSetBy = Automatic
+
+	column phone
+		dataType: string
+		lineageTag: bf8fc2a6-342e-4f67-8ee6-3c2643dcef07
+		summarizeBy: none
+		sourceColumn: phone
+
+		annotation SummarizationSetBy = Automatic
+
+	column street
+		dataType: string
+		lineageTag: 2eeb81d2-d479-4536-9ecf-bd3eda9c2f38
+		summarizeBy: none
+		sourceColumn: street
+
+		annotation SummarizationSetBy = Automatic
+
+	column city_name
+		dataType: string
+		lineageTag: 62f78e60-de1a-4a70-95ad-2d3b4de16158
+		summarizeBy: none
+		sourceColumn: city_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column region
+		dataType: string
+		lineageTag: 7d949319-d848-43a3-8015-4487dc46f138
+		summarizeBy: none
+		sourceColumn: region
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_customer = m
+		mode: import
+		queryGroup: 02_Dimensions
+		source =
+				let
+				  Source = CUST_MASTER,
+				  #"Filtered rows" = Table.SelectRows(Source, each ([CustomerID] <> 9999)),
+				  #"Merged queries" = Table.NestedJoin(#"Filtered rows", {"CustomerID"}, customer_contacts, {"CustomerID"}, "customer_contacts", JoinKind.LeftOuter),
+				  #"Expanded customer_contacts" = Table.ExpandTableColumn(#"Merged queries", "customer_contacts", {"ContactName", "Email"}, {"ContactName", "Email"}),
+				  #"Merged queries 1" = Table.NestedJoin(#"Expanded customer_contacts", {"CustomerID"}, user_details, {"UserID"}, "user_details", JoinKind.LeftOuter),
+				  #"Expanded user_details" = Table.ExpandTableColumn(#"Merged queries 1", "user_details", {"CreditLimit", "Phone"}, {"CreditLimit", "Phone"}),
+				  #"Merged queries 2" = Table.NestedJoin(#"Expanded user_details", {"AddressID"}, Address, {"AddressID"}, "Address", JoinKind.LeftOuter),
+				  #"Expanded Address" = Table.ExpandTableColumn(#"Merged queries 2", "Address", {"Street", "CityName", "RegionName"}, {"Street", "CityName", "RegionName"}),
+				  #"Removed columns" = Table.RemoveColumns(#"Expanded Address", {"source_id", "AddressID", "hash_key"}),
+				  #"Renamed columns" = Table.RenameColumns(#"Removed columns", {{"CustomerID", "customer_id"}, {"CustomerName", "customer_name"}, {"Segment", "segment"}, {"AccountManager", "account_manager"}, {"PaymentTerms", "payment_terms"}, {"ContactName", "contact_name"}, {"Email", "email"}, {"CreditLimit", "credit_limit"}, {"Phone", "phone"}, {"Street", "street"}, {"CityName", "city_name"}, {"RegionName", "region"}})
+				in
+				  #"Renamed columns"
+
+	annotation PBI_ResultType = Table
+

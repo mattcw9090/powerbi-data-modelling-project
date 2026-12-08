@@ -1,0 +1,43 @@
+table dim_geo
+	lineageTag: 4572354a-afb8-437c-8d09-56d5bec9e421
+
+	column geo_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 1f65dfe1-c0ad-4b16-bd03-9f18f6b4763e
+		summarizeBy: none
+		sourceColumn: geo_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column city
+		dataType: string
+		lineageTag: 4b27240d-4d6b-48a7-862c-28ce10e6dcb0
+		summarizeBy: none
+		sourceColumn: city
+
+		annotation SummarizationSetBy = Automatic
+
+	column region
+		dataType: string
+		lineageTag: 3e3237db-0a6c-4ef1-bc2d-1ec760dc46e0
+		summarizeBy: none
+		sourceColumn: region
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_geo = m
+		mode: import
+		queryGroup: 02_Dimensions
+		source =
+				let
+				  Source = cities,
+				  #"Removed duplicates" = Table.Distinct(Source),
+				  #"Added index" = Table.AddIndexColumn(#"Removed duplicates", "Index", 1, 1, Int64.Type),
+				  #"Renamed columns" = Table.RenameColumns(#"Added index", {{"Index", "geo_key"}, {"CityName", "city"}, {"RegionName", "region"}}),
+				  #"Reordered columns" = Table.ReorderColumns(#"Renamed columns", {"geo_key", "city", "region"})
+				in
+				  #"Reordered columns"
+
+	annotation PBI_ResultType = Exception
+

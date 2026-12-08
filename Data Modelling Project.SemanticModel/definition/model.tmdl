@@ -1,0 +1,63 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-US
+	valueFilterBehavior: independent
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+queryGroup 01_Stage
+
+	annotation PBI_QueryGroupOrder = 0
+
+queryGroup 02_Dimensions
+
+	annotation PBI_QueryGroupOrder = 1
+
+queryGroup 03_Facts
+
+	annotation PBI_QueryGroupOrder = 2
+
+queryGroup 04_Support
+
+	annotation PBI_QueryGroupOrder = 3
+
+queryGroup 01_Stage\Processed
+
+	annotation PBI_QueryGroupOrder = 0
+
+annotation __PBI_TimeIntelligenceEnabled = 1
+
+annotation PBI_QueryOrder = ["INVOICES","ORDERS_2025","dim_order","exchange_rates","fact_inventory","invoice_lines","CUST_MASTER","customer_contacts","ORDERS_2026","user_details","regions","Address","cities","subcategories","payments","order_line_items","products","fact_sales_targets","security","shipments","dim_customer","dim_product","dim_order_flags","dim_geo","dim_campaign","orders","CAMPAIGN_LOG","channels","fact_sales","fact_campaign_spend","fact_promo_coverage","fact_order_process"]
+
+annotation PBI_ProTooling = ["DevMode"]
+
+ref table DateTableTemplate_f7f63eb7-c44f-4e21-a33e-d7e667795731
+ref table fact_promo_coverage
+ref table fact_inventory
+ref table fact_sales_targets
+ref table LocalDateTable_eda45a44-c5cf-4b1b-94a3-fd2615561084
+ref table security
+ref table dim_customer
+ref table dim_product
+ref table dim_order_flags
+ref table fact_sales
+ref table dim_geo
+ref table dim_campaign
+ref table LocalDateTable_6d9b1162-bb82-4e16-a175-633d02d5f97f
+ref table LocalDateTable_1b623cc7-883f-45db-ac4d-c26101707ef9
+ref table fact_campaign_spend
+ref table LocalDateTable_94bb56f5-4f3b-4781-97c1-dc4a2bb4c403
+ref table fact_order_process
+ref table dim_date
+ref table LocalDateTable_4b1bd867-f119-47a3-aa7a-85e2cf97d176
+ref table LocalDateTable_7efb9e58-ccb0-4889-84ca-51c6ee2a8a70
+ref table LocalDateTable_7e09aaf6-db92-44df-ab83-2a7a09e40e39
+ref table LocalDateTable_2897e451-0324-44d5-b7e0-50ad41951e33
+ref table _measures
+
+ref role 'Regional Access'
+
+ref cultureInfo en-US
+

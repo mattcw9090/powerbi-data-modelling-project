@@ -1,0 +1,44 @@
+table fact_promo_coverage
+	lineageTag: c17a579e-b4ca-4294-bd1e-6babc7990b9c
+
+	column campaign_key
+		dataType: int64
+		formatString: 0
+		lineageTag: a5105674-e215-4a9e-982c-14d02948437a
+		summarizeBy: none
+		sourceColumn: campaign_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column product_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 88b91b35-9b99-4b8d-9844-db454e661007
+		summarizeBy: none
+		sourceColumn: product_key
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fact_promo_coverage = m
+		mode: import
+		queryGroup: 03_Facts
+		source =
+				let
+				  Source = Excel.Workbook(File.Contents("C:\Mac\Home\Documents\raw_tables.xlsx"), null, true),
+				  #"Navigation 1" = Source{[Item = "campaign_skus", Kind = "Sheet"]}[Data],
+				  #"Changed column type" = Table.TransformColumnTypes(#"Navigation 1", {{"Column1", type text}, {"Column2", type text}}),
+				  #"Promoted headers" = Table.PromoteHeaders(#"Changed column type", [PromoteAllScalars = true]),
+				  #"Split column by delimiter" = Table.ExpandListColumn(Table.TransformColumns(#"Promoted headers", {{"PromotedSKUs", Splitter.SplitTextByDelimiter(","), let itemType = (type nullable text) meta [Serialized.Text = true] in type {itemType}}}), "PromotedSKUs"),
+				  #"Trimmed text" = Table.TransformColumns(#"Split column by delimiter", {{"PromotedSKUs", each Text.Trim(_), type nullable text}}),
+				  #"Merged queries" = Table.NestedJoin(#"Trimmed text", {"CampaignName"}, dim_campaign, {"campaign_name"}, "dim_campaign", JoinKind.LeftOuter),
+				  #"Expanded dim_campaign" = Table.ExpandTableColumn(#"Merged queries", "dim_campaign", {"campaign_key"}, {"campaign_key"}),
+				  #"Reordered columns" = Table.ReorderColumns(#"Expanded dim_campaign", {"CampaignName", "campaign_key", "PromotedSKUs"}),
+				  #"Removed columns" = Table.RemoveColumns(#"Reordered columns", {"CampaignName"}),
+				  #"Merged queries 1" = Table.NestedJoin(#"Removed columns", {"PromotedSKUs"}, dim_product, {"product_code"}, "dim_product", JoinKind.LeftOuter),
+				  #"Expanded dim_product" = Table.ExpandTableColumn(#"Merged queries 1", "dim_product", {"product_key"}, {"product_key"}),
+				  #"Removed columns 1" = Table.RemoveColumns(#"Expanded dim_product", {"PromotedSKUs"})
+				in
+				  #"Removed columns 1"
+
+	annotation PBI_ResultType = Table
+
